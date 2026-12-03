@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueKey — True Monthly Homeownership Cost Calculator</title>
+  <!-- Load Inter Font & Tailwind CSS -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              navy: '#0F172A',
+              slate: '#1E293B',
+              emerald: '#10B981',
+              emeraldDark: '#059669',
+              amber: '#F59E0B',
+              amberDark: '#D97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom range slider styling for crisp fintech feel */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+      background: #059669;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #10B981;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+    /* Smooth bar transitions */
+    .bar-segment {
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .donut-segment {
+      transition: stroke-dasharray 0.4s ease, stroke-dashoffset 0.4s ease;
+    }
+    /* Hide number input spinners for clean UI */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-emerald-100 selection:text-emerald-900">
+
+  <!-- Toast Notification Container (Replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation / Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Inline SVG Logo -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+          <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">TrueKey</h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              First-Time Buyer Edition
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">True Monthly Homeownership Cost Calculator — Beyond Principal &amp; Interest</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-reset" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-700 transition">
+          Reset Defaults
+        </button>
+        <button id="btn-copy-summary" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>Copy Scenario Summary</span>
+        </button>
+        <button id="btn-open-feedback" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+          </svg>
+          <span>Tester Feedback</span>
+          <span id="feedback-badge" class="ml-0.5 px-1.5 py-0.2 text-[11px] font-bold rounded-full bg-slate-900 text-amber-400">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Grid -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    
+    <!-- Quick Course Concept Banner -->
+    <div class="mb-6 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">💡</span>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <strong class="text-slate-900">Why "Sticker Price" Misleads Buyers:</strong> Listing portals often highlight base Principal &amp; Interest (P&amp;I). Real ownership includes <strong class="text-slate-800">Escrow (Taxes + Insurance)</strong>, <strong class="text-slate-800">PMI</strong>, <strong class="text-slate-800">Maintenance Reserves</strong>, and <strong class="text-slate-800">Utility Increases</strong>.
+        </p>
+      </div>
+      <button id="btn-glossary-toggle" type="button" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 shrink-0 transition">
+        View 5 Real Estate Concepts
+      </button>
+    </div>
+
+    <!-- Collapsible Course Concepts Glossary Drawer -->
+    <section id="glossary-panel" class="hidden mb-6 bg-slate-900 text-slate-100 rounded-2xl p-5 sm:p-6 shadow-lg border border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+          <span>📚</span> First-Time Homebuyer Concept Guide
+        </h2>
+        <button id="btn-glossary-close" type="button" class="text-slate-400 hover:text-white text-sm font-medium px-2 py-1 rounded-lg hover:bg-slate-800">
+          Close ✕
+        </button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+          <h3 class="font-bold text-emerald-400 mb-1">1. Escrow &amp; PITI</h3>
+          <p class="text-slate-300 leading-relaxed"><strong>PITI</strong> stands for Principal, Interest, Taxes, and Insurance. Lenders collect property taxes and homeowners insurance monthly into an <em>escrow account</em> so bills are paid on time.</p>
+        </div>
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+          <h3 class="font-bold text-emerald-400 mb-1">2. PMI 20% Threshold</h3>
+          <p class="text-slate-300 leading-relaxed"><strong>Private Mortgage Insurance (PMI)</strong> protects the lender—not you—when your down payment is under 20%. Once you reach 20% equity, PMI drops to $0.</p>
+        </div>
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+          <h3 class="font-bold text-emerald-400 mb-1">3. Homestead Exemption</h3>
+          <p class="text-slate-300 leading-relaxed">In states like Florida, filing a <strong>Homestead Exemption</strong> on your primary residence reduces your home's taxable assessed value (typically by up to $50,000) and caps annual assessment hikes.</p>
+        </div>
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700">
+          <h3 class="font-bold text-amber-400 mb-1">4. Closing Costs (2%–5%)</h3>
+          <p class="text-slate-300 leading-relaxed">Upfront fees paid at closing on top of your down payment—covering lender origination, appraisal, title insurance, transfer taxes, and prepaid escrow reserves.</p>
+        </div>
+        <div class="bg-slate-800/80 p-4 rounded-xl border border-slate-700 md:col-span-2 lg:col-span-2">
+          <h3 class="font-bold text-amber-400 mb-1">5. The 1%–2% Maintenance Rule &amp; 28/36 DTI Rule</h3>
+          <p class="text-slate-300 leading-relaxed">Landlords fix broken HVACs and roofs; homeowners pay out of pocket. Setting aside <strong>1%–2% of your home's value annually</strong> prevents surprise debt. Meanwhile, the <strong>28/36 Rule</strong> advises keeping total housing costs at or below 28% of gross monthly income.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      
+      <!-- LEFT COLUMN: Interactive Inputs (5 cols on lg) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Card 1: Home & Loan Parameters -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Step 1</span>
+              <h2 class="text-lg font-bold text-slate-900">Home &amp; Loan Inputs</h2>
+            </div>
+            <span class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">Dec 2026 Rates</span>
+          </div>
+
+          <!-- Home Price -->
+          <div class="mb-5">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-home-price" class="text-sm font-semibold text-slate-700">Home Purchase Price</label>
+              <div class="relative w-36">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                <input id="input-home-price" type="number" min="50000" max="3000000" step="5000" value="400000"
+                  class="w-full pl-7 pr-3 py-1.5 text-right font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+              </div>
+            </div>
+            <input id="slider-home-price" type="range" min="100000" max="1500000" step="5000" value="400000" class="w-full" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>$100k</span>
+              <span>$400k</span>
+              <span>$800k</span>
+              <span>$1.5M</span>
+            </div>
+          </div>
+
+          <!-- Down Payment (% and $ Toggle) -->
+          <div class="mb-5 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <label for="input-down-payment" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                <span>Down Payment</span>
+                <button type="button" class="tooltip-trigger text-slate-400 hover:text-emerald-600" data-tip="Putting 20% or more down eliminates Private Mortgage Insurance (PMI) and lowers your monthly payment." title="Putting 20% or more down eliminates PMI">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                </button>
+              </label>
+              <!-- Toggle % vs $ -->
+              <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                <button id="dp-mode-pct" type="button" class="px-2.5 py-1 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">% Percent</button>
+                <button id="dp-mode-usd" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">$ Dollar</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 mb-2">
+              <div class="relative flex-1">
+                <span id="dp-prefix" class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                <input id="input-down-payment" type="number" min="0" max="100" step="0.5" value="10"
+                  class="w-full px-3 py-2 font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+                <span id="dp-suffix" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">%</span>
+              </div>
+              <div class="text-right bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl min-w-[125px]">
+                <div class="text-[10px] uppercase font-semibold text-emerald-700">Equivalent</div>
+                <div id="dp-secondary-display" class="text-sm font-extrabold text-emerald-900">$40,000</div>
+              </div>
+            </div>
+
+            <input id="slider-down-payment" type="range" min="0" max="50" step="1" value="10" class="w-full" />
+            <div class="flex items-center justify-between mt-1.5">
+              <span id="pmi-status-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                PMI Active (&lt;20% Down)
+              </span>
+              <span class="text-xs text-slate-500">Loan: <strong id="loan-amount-display" class="text-slate-800">$360,000</strong></span>
+            </div>
+          </div>
+
+          <!-- Interest Rate & Loan Term -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-slate-100 mb-5">
+            <div>
+              <label for="input-interest-rate" class="block text-sm font-semibold text-slate-700 mb-1.5">Interest Rate (%)</label>
+              <div class="relative">
+                <input id="input-interest-rate" type="number" min="1" max="18" step="0.01" value="7.21"
+                  class="w-full pl-3 pr-8 py-2 font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">%</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Dec 2026 avg: 7.21%</p>
+            </div>
+
+            <div>
+              <span class="block text-sm font-semibold text-slate-700 mb-1.5">Loan Term</span>
+              <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                <button type="button" data-term="30" class="term-btn py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
+                  30-Year
+                </button>
+                <button type="button" data-term="15" class="term-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+                  15-Year
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Fixed-rate amortizing</p>
+            </div>
+          </div>
+
+          <!-- Property Tax Preset & Homestead Exemption -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="select-tax-preset" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                <span>Property Tax Rate</span>
+                <button type="button" class="tooltip-trigger text-slate-400 hover:text-emerald-600" data-tip="Property taxes fund local schools and infrastructure. Rates vary dramatically by state and county.">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                </button>
+              </label>
+              <span id="tax-rate-badge" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">1.10% / yr</span>
+            </div>
+
+            <select id="select-tax-preset" class="w-full px-3 py-2.5 text-sm font-semibold text-slate-800 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none mb-3">
+              <option value="1.10" selected>National Average (~1.10%)</option>
+              <option value="0.50">Low Tax State — e.g., HI, AL, CO (~0.50%)</option>
+              <option value="0.85">Florida (~0.85% + Homestead Option)</option>
+              <option value="1.90">High Tax State — e.g., NJ, IL, TX (~1.90%)</option>
+              <option value="custom">Custom Property Tax Rate...</option>
+            </select>
+
+            <!-- Custom Tax Rate Input (Shown only if Custom selected) -->
+            <div id="custom-tax-wrapper" class="hidden mb-3">
+              <label for="input-custom-tax" class="block text-xs font-semibold text-slate-600 mb-1">Custom Effective Tax Rate (%)</label>
+              <input id="input-custom-tax" type="number" min="0" max="5" step="0.05" value="1.10"
+                class="w-full px-3 py-1.5 text-sm font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl outline-none" />
+            </div>
+
+            <!-- Homestead Exemption Toggle -->
+            <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <div class="pr-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold text-slate-800">Homestead Exemption</span>
+                  <button type="button" class="tooltip-trigger text-slate-400 hover:text-emerald-600" data-tip="Reduces taxable assessed value by $50,000 for primary residences (modeled on Florida's Homestead Exemption).">
+                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-500">Deducts $50,000 from taxable value</p>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input id="toggle-homestead" type="checkbox" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 2: Ongoing Ownership & Hidden Costs -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="mb-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Step 2</span>
+            <h2 class="text-lg font-bold text-slate-900">Escrow &amp; "Hidden" Monthly Costs</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Expenses renters don't pay directly—but homeowners always do.</p>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Homeowners Insurance -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-insurance" class="text-sm font-semibold text-slate-700">Homeowners Insurance ($/yr)</label>
+                <span id="insurance-monthly-sub" class="text-xs font-semibold text-slate-500">$150 / mo</span>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                <input id="input-insurance" type="number" min="0" max="20000" step="100" value="1800"
+                  class="w-full pl-7 pr-14 py-2 font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">/ year</span>
+              </div>
+            </div>
+
+            <!-- HOA / Condo Fees -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-hoa" class="text-sm font-semibold text-slate-700">HOA / Condo Association Fees</label>
+                <span class="text-xs text-slate-400">Optional</span>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                <input id="input-hoa" type="number" min="0" max="5000" step="25" value="0"
+                  class="w-full pl-7 pr-14 py-2 font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">/ mo</span>
+              </div>
+            </div>
+
+            <!-- Maintenance & Repair Reserve -->
+            <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3.5">
+              <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-bold text-slate-800">Maintenance Reserve</span>
+                  <button type="button" class="tooltip-trigger text-amber-600 hover:text-amber-700" data-tip="The 1%–2% Rule: Budget 1% (newer homes) to 2% (older homes) of purchase price per year for roof, HVAC, plumbing, and appliances.">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                  </button>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input id="toggle-maintenance" type="checkbox" checked class="sr-only peer" />
+                  <div class="w-10 h-5 bg-slate-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                </label>
+              </div>
+              <div id="maintenance-controls" class="grid grid-cols-2 gap-2">
+                <button type="button" data-maint="1" class="maint-btn py-1.5 px-2 text-xs font-bold rounded-lg bg-white text-amber-900 border border-amber-300 shadow-sm transition">
+                  1.0% / yr (Newer Home)
+                </button>
+                <button type="button" data-maint="2" class="maint-btn py-1.5 px-2 text-xs font-semibold rounded-lg bg-amber-100/60 text-amber-800 border border-transparent hover:bg-white transition">
+                  2.0% / yr (Older Home)
+                </button>
+              </div>
+            </div>
+
+            <!-- Utilities Delta -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-utilities" class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                  <span>Utilities Delta (vs. Renting)</span>
+                  <button type="button" class="tooltip-trigger text-slate-400 hover:text-emerald-600" data-tip="Houses require more heating/cooling than apartments plus water, sewer, trash, and lawn care often covered by landlords.">
+                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                  </button>
+                </label>
+                <span id="utilities-display" class="text-xs font-bold text-slate-800">+$150 / mo</span>
+              </div>
+              <input id="slider-utilities" type="range" min="0" max="500" step="10" value="150" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+                <span>$0 (Same)</span>
+                <span>+$150 (Water/Trash/Electric)</span>
+                <span>+$500</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: Visual Reality Check, Breakdown & Readiness (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Card 3: Sticker Price vs. Reality Comparison Hero -->
+        <section class="bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-800 p-5 sm:p-7 overflow-hidden relative">
+          <!-- Subtle decorative gradient -->
+          <div class="absolute -top-24 -right-24 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Sticker Price vs. Reality</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white">Your True Monthly All-In Cost</h2>
+            </div>
+            <div id="hidden-gap-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs sm:text-sm font-bold self-start sm:self-auto">
+              <span>⚠️ +$1,148/mo (+47%) Hidden Gap</span>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Big Number Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+            <!-- Base Mortgage (Sticker Price) -->
+            <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold uppercase tracking-wide text-slate-400">Base Mortgage (P&amp;I Only)</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-700 text-slate-300">What ads show</span>
+              </div>
+              <div id="display-base-pi" class="text-3xl sm:text-4xl font-extrabold text-slate-100 tracking-tight my-1">
+                $2,446
+              </div>
+              <p class="text-xs text-slate-400">Principal &amp; interest on <span id="hero-loan-amt">$360,000</span> loan</p>
+            </div>
+
+            <!-- True All-In Cost -->
+            <div class="bg-gradient-to-br from-emerald-950 to-slate-800 border-2 border-emerald-500/70 rounded-2xl p-4 sm:p-5 shadow-lg shadow-emerald-950/40">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wide text-emerald-300">True Monthly Cost</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950">All-In Reality</span>
+              </div>
+              <div id="display-true-total" class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight my-1">
+                $3,594
+              </div>
+              <p class="text-xs text-emerald-200/80">
+                Includes <strong id="hero-hidden-dollars" class="text-amber-300">+$1,148/mo</strong> beyond base loan
+              </p>
+            </div>
+          </div>
+
+          <!-- Visual Comparison Bar (Sticker vs Reality) -->
+          <div class="bg-slate-800/70 rounded-2xl p-4 border border-slate-700/80">
+            <div class="flex items-center justify-between text-xs font-semibold mb-2">
+              <span class="text-slate-300">Monthly Payment Composition</span>
+              <span class="text-slate-400"><span id="bar-pi-pct">68%</span> Base Loan vs. <span id="bar-extra-pct" class="text-amber-400">32%</span> Taxes, Escrow &amp; Upkeep</span>
+            </div>
+
+            <!-- Stacked Horizontal Bar -->
+            <div class="w-full h-5 bg-slate-950 rounded-full overflow-hidden flex p-0.5 gap-0.5">
+              <div id="seg-pi" class="bar-segment h-full bg-emerald-500 rounded-l-full" style="width: 68%;" title="Principal & Interest"></div>
+              <div id="seg-tax-ins" class="bar-segment h-full bg-sky-400" style="width: 14%;" title="Taxes & Insurance"></div>
+              <div id="seg-pmi-hoa" class="bar-segment h-full bg-purple-400" style="width: 5%;" title="PMI & HOA"></div>
+              <div id="seg-maint-util" class="bar-segment h-full bg-amber-400 rounded-r-full" style="width: 13%;" title="Maintenance & Utilities"></div>
+            </div>
+
+            <!-- Legend -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span class="text-slate-300 truncate">P&amp;I: <strong id="leg-pi" class="text-white">$2,446</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+                <span class="text-slate-300 truncate">Tax/Ins: <strong id="leg-tax-ins" class="text-white">$517</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shrink-0"></span>
+                <span class="text-slate-300 truncate">PMI/HOA: <strong id="leg-pmi-hoa" class="text-white">$195</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0"></span>
+                <span class="text-slate-300 truncate">Maint/Util: <strong id="leg-maint-util" class="text-white">$483</strong></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 4: Itemized PITI + Hidden Costs Breakdown with SVG Donut -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Line-by-Line Audit</span>
+              <h2 class="text-lg font-bold text-slate-900">True Monthly Cost Breakdown</h2>
+            </div>
+            <span class="text-xs text-slate-500">All figures rounded to nearest dollar</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- SVG Donut Chart (5 cols) -->
+            <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <div class="relative w-48 h-48">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#F1F5F9" stroke-width="14" />
+                  <circle id="donut-pi" class="donut-segment" cx="60" cy="60" r="46" fill="none" stroke="#10B981" stroke-width="14" stroke-dasharray="0 289.03" stroke-dashoffset="0" />
+                  <circle id="donut-tax-ins" class="donut-segment" cx="60" cy="60" r="46" fill="none" stroke="#38BDF8" stroke-width="14" stroke-dasharray="0 289.03" stroke-dashoffset="0" />
+                  <circle id="donut-pmi-hoa" class="donut-segment" cx="60" cy="60" r="46" fill="none" stroke="#C084FC" stroke-width="14" stroke-dasharray="0 289.03" stroke-dashoffset="0" />
+                  <circle id="donut-maint-util" class="donut-segment" cx="60" cy="60" r="46" fill="none" stroke="#F59E0B" stroke-width="14" stroke-dasharray="0 289.03" stroke-dashoffset="0" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total / Mo</span>
+                  <span id="donut-center-total" class="text-xl font-extrabold text-slate-900">$3,594</span>
+                </div>
+              </div>
+              <p id="homestead-savings-note" class="hidden mt-2 text-center text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                Homestead Exemption saves $35/mo
+              </p>
+            </div>
+
+            <!-- Itemized Ledger Table (7 cols) -->
+            <div class="md:col-span-7 divide-y divide-slate-100 text-sm">
+              <!-- P&I -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+                  <div>
+                    <div class="font-bold text-slate-900">Principal &amp; Interest</div>
+                    <div id="sub-pi-detail" class="text-xs text-slate-500">30-yr fixed @ 7.21%</div>
+                  </div>
+                </div>
+                <div id="row-pi" class="font-extrabold text-slate-900">$2,446</div>
+              </div>
+
+              <!-- Property Taxes -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-sky-400 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">Property Taxes (Escrow)</div>
+                    <div id="sub-tax-detail" class="text-xs text-slate-500">1.10% effective rate</div>
+                  </div>
+                </div>
+                <div id="row-tax" class="font-bold text-slate-800">$367</div>
+              </div>
+
+              <!-- Homeowners Insurance -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-sky-300 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">Homeowners Insurance</div>
+                    <div class="text-xs text-slate-500">Escrowed monthly</div>
+                  </div>
+                </div>
+                <div id="row-ins" class="font-bold text-slate-800">$150</div>
+              </div>
+
+              <!-- PMI -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-purple-400 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">Private Mortgage Insurance (PMI)</div>
+                    <div id="sub-pmi-detail" class="text-xs text-amber-600 font-medium">0.65%/yr until 20% equity</div>
+                  </div>
+                </div>
+                <div id="row-pmi" class="font-bold text-slate-800">$195</div>
+              </div>
+
+              <!-- HOA -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-purple-300 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">HOA / Condo Fees</div>
+                    <div class="text-xs text-slate-500">Paid directly to association</div>
+                  </div>
+                </div>
+                <div id="row-hoa" class="font-bold text-slate-800">$0</div>
+              </div>
+
+              <!-- Maintenance Reserve -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-amber-400 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">Maintenance &amp; Repair Reserve</div>
+                    <div id="sub-maint-detail" class="text-xs text-slate-500">1.0% annual rule of thumb</div>
+                  </div>
+                </div>
+                <div id="row-maint" class="font-bold text-amber-700">$333</div>
+              </div>
+
+              <!-- Utilities Delta -->
+              <div class="py-2.5 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-amber-300 shrink-0"></span>
+                  <div>
+                    <div class="font-semibold text-slate-800">Utilities Delta (vs. Renting)</div>
+                    <div class="text-xs text-slate-500">Extra electric, water, trash</div>
+                  </div>
+                </div>
+                <div id="row-util" class="font-bold text-amber-700">$150</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 5: Upfront Cash-to-Close & 28/36 Readiness Check -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="mb-5">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Step 3 — Financial Readiness</span>
+            <h2 class="text-lg font-bold text-slate-900">Upfront Cash-to-Close &amp; 28/36 Income Check</h2>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left: Cash-to-Close Estimator -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                    <span>Total Cash Needed at Closing</span>
+                    <button type="button" class="tooltip-trigger text-slate-400 hover:text-emerald-600" data-tip="Closing costs typically add 2% to 5% of the purchase price on top of your down payment for lender fees, title, appraisal, and prepaid escrow.">
+                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                    </button>
+                  </h3>
+                </div>
+
+                <div id="display-cash-to-close" class="text-2xl sm:text-3xl font-extrabold text-slate-900 my-2">
+                  $52,000
+                </div>
+
+                <div class="space-y-1.5 text-xs text-slate-600 my-3">
+                  <div class="flex justify-between">
+                    <span>Down Payment:</span>
+                    <strong id="ctc-dp" class="text-slate-900">$40,000</strong>
+                  </div>
+                  <div class="flex justify-between">
+                    <span>Est. Closing Costs (<span id="ctc-pct-label">3.0%</span>):</span>
+                    <strong id="ctc-closing" class="text-slate-900">$12,000</strong>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-200">
+                <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+                  <label for="slider-closing-pct">Closing Cost Estimate</label>
+                  <span id="closing-pct-badge" class="text-emerald-700 font-bold">3.0%</span>
+                </div>
+                <input id="slider-closing-pct" type="range" min="2" max="5" step="0.5" value="3" class="w-full" />
+                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                  <span>2% (Low)</span>
+                  <span>3.5% (Avg)</span>
+                  <span>5% (High)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 28/36 DTI Readiness Check -->
+            <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label for="input-gross-income" class="text-sm font-bold text-slate-900">Gross Monthly Income</label>
+                  <span id="dti-status-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                    Comfortable
+                  </span>
+                </div>
+
+                <div class="relative mb-3">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-sm">$</span>
+                  <input id="input-gross-income" type="number" min="1000" max="200000" step="250" value="13500"
+                    class="w-full pl-7 pr-14 py-2 font-bold text-slate-900 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none text-sm" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400">/ mo</span>
+                </div>
+
+                <!-- DTI Meter -->
+                <div class="mb-2">
+                  <div class="flex justify-between text-xs font-semibold mb-1">
+                    <span class="text-slate-600">True Housing-to-Income Ratio:</span>
+                    <span id="display-front-dti" class="font-extrabold text-slate-900">26.6%</span>
+                  </div>
+                  <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                    <div id="dti-meter-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 53%;"></div>
+                  </div>
+                  <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                    <span>0%</span>
+                    <span class="text-emerald-700 font-semibold">28% Ideal Cap</span>
+                    <span class="text-amber-600 font-semibold">36% Stretch</span>
+                    <span>50%+</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="dti-advice-box" class="mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed">
+                Your all-in cost is within the <strong>28% rule</strong>. Recommended minimum gross income for this home: <strong id="recommended-income">$12,836/mo</strong>.
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 border-t border-slate-200 mt-8 text-center sm:text-left flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+    <p><strong>TrueKey</strong> — Built to help first-time homebuyers see beyond Principal &amp; Interest.</p>
+    <p>Educational estimator only; consult a licensed lender or CPA for exact loan disclosures.</p>
+  </footer>
+
+  <!-- Interactive Tooltip Popover -->
+  <div id="floating-tooltip" class="hidden fixed z-50 max-w-xs bg-slate-900 text-white text-xs p-3 rounded-xl shadow-xl border border-slate-700 leading-relaxed pointer-events-none"></div>
+
+  <!-- Tester Feedback Drawer / Modal -->
+  <div id="feedback-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Tester Feedback &amp; User Reactions</h3>
+          <p class="text-xs text-slate-400">Help improve TrueKey! Share your reaction &amp; one improvement idea.</p>
+        </div>
+        <button id="btn-close-feedback" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto space-y-5">
+        <form id="feedback-form" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="fb-name" class="block text-xs font-bold text-slate-700 mb-1">Your First Name / Role</label>
+              <input id="fb-name" type="text" required placeholder="e.g., Jordan (First-time buyer)"
+                class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+            </div>
+            <div>
+              <label for="fb-clarity" class="block text-xs font-bold text-slate-700 mb-1">How helpful was this?</label>
+              <select id="fb-clarity" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none">
+                <option value="5/5 — Eye-opening!">⭐⭐⭐⭐⭐ Eye-opening!</option>
+                <option value="4/5 — Very helpful">⭐⭐⭐⭐ Very helpful</option>
+                <option value="3/5 — Good start">⭐⭐⭐ Good start</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label for="fb-reaction" class="block text-xs font-bold text-slate-700 mb-1">What surprised you most about the numbers?</label>
+            <input id="fb-reaction" type="text" required placeholder="e.g., Seeing how much maintenance + taxes add to the mortgage"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none" />
+          </div>
+
+          <div>
+            <label for="fb-improvement" class="block text-xs font-bold text-slate-700 mb-1">One improvement you'd suggest:</label>
+            <textarea id="fb-improvement" rows="2" required placeholder="e.g., Add a side-by-side Rent vs. Buy comparison tab"
+              class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-sm transition">
+            Save Tester Feedback
+          </button>
+        </form>
+
+        <!-- Saved Feedback Log (For Student's App Launch Brief) -->
+        <div class="pt-4 border-t border-slate-200">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              Logged Tester Responses (<span id="fb-count-label">0</span>)
+            </h4>
+            <button id="btn-export-feedback" type="button" class="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline">
+              Copy All Feedback for Brief
+            </button>
+          </div>
+          <div id="feedback-list" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+            <p class="text-xs text-slate-400 italic">No tester feedback saved yet. Share your link and log responses here!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE & CONSTANTS
+      // ==========================================
+      const DEFAULT_STATE = {
+        homePrice: 400000,
+        downPaymentMode: 'pct', // 'pct' | 'usd'
+        downPaymentPct: 10,
+        downPaymentUsd: 40000,
+        interestRate: 7.21,
+        loanTerm: 30,
+        taxPreset: '1.10',
+        customTaxRate: 1.10,
+        homestead: false,
+        annualInsurance: 1800,
+        monthlyHoa: 0,
+        maintenanceEnabled: true,
+        maintenanceRate: 1, // 1% or 2%
+        utilitiesDelta: 150,
+        closingCostPct: 3.0,
+        grossMonthlyIncome: 13500
+      };
+
+      let state = { ...DEFAULT_STATE };
+      let latestMetrics = {};
+
+      // ==========================================
+      // 2. DOM REFERENCES
+      // ==========================================
+      const els = {
+        homePriceInput: document.getElementById('input-home-price'),
+        homePriceSlider: document.getElementById('slider-home-price'),
+        dpModePct: document.getElementById('dp-mode-pct'),
+        dpModeUsd: document.getElementById('dp-mode-usd'),
+        dpInput: document.getElementById('input-down-payment'),
+        dpSlider: document.getElementById('slider-down-payment'),
+        dpPrefix: document.getElementById('dp-prefix'),
+        dpSuffix: document.getElementById('dp-suffix'),
+        dpSecondaryDisplay: document.getElementById('dp-secondary-display'),
+        pmiStatusPill: document.getElementById('pmi-status-pill'),
+        loanAmountDisplay: document.getElementById('loan-amount-display'),
+        interestRateInput: document.getElementById('input-interest-rate'),
+        termBtns: document.querySelectorAll('.term-btn'),
+        taxPresetSelect: document.getElementById('select-tax-preset'),
+        customTaxWrapper: document.getElementById('custom-tax-wrapper'),
+        customTaxInput: document.getElementById('input-custom-tax'),
+        taxRateBadge: document.getElementById('tax-rate-badge'),
+        homesteadToggle: document.getElementById('toggle-homestead'),
+        insuranceInput: document.getElementById('input-insurance'),
+        insuranceMonthlySub: document.getElementById('insurance-monthly-sub'),
+        hoaInput: document.getElementById('input-hoa'),
+        maintToggle: document.getElementById('toggle-maintenance'),
+        maintControls: document.getElementById('maintenance-controls'),
+        maintBtns: document.querySelectorAll('.maint-btn'),
+        utilitiesSlider: document.getElementById('slider-utilities'),
+        utilitiesDisplay: document.getElementById('utilities-display'),
+        closingSlider: document.getElementById('slider-closing-pct'),
+        closingPctBadge: document.getElementById('closing-pct-badge'),
+        grossIncomeInput: document.getElementById('input-gross-income'),
+
+        // Outputs
+        hiddenGapBadge: document.getElementById('hidden-gap-badge'),
+        displayBasePi: document.getElementById('display-base-pi'),
+        heroLoanAmt: document.getElementById('hero-loan-amt'),
+        displayTrueTotal: document.getElementById('display-true-total'),
+        heroHiddenDollars: document.getElementById('hero-hidden-dollars'),
+        barPiPct: document.getElementById('bar-pi-pct'),
+        barExtraPct: document.getElementById('bar-extra-pct'),
+        segPi: document.getElementById('seg-pi'),
+        segTaxIns: document.getElementById('seg-tax-ins'),
+        segPmiHoa: document.getElementById('seg-pmi-hoa'),
+        segMaintUtil: document.getElementById('seg-maint-util'),
+        legPi: document.getElementById('leg-pi'),
+        legTaxIns: document.getElementById('leg-tax-ins'),
+        legPmiHoa: document.getElementById('leg-pmi-hoa'),
+        legMaintUtil: document.getElementById('leg-maint-util'),
+
+        donutPi: document.getElementById('donut-pi'),
+        donutTaxIns: document.getElementById('donut-tax-ins'),
+        donutPmiHoa: document.getElementById('donut-pmi-hoa'),
+        donutMaintUtil: document.getElementById('donut-maint-util'),
+        donutCenterTotal: document.getElementById('donut-center-total'),
+        homesteadSavingsNote: document.getElementById('homestead-savings-note'),
+
+        subPiDetail: document.getElementById('sub-pi-detail'),
+        rowPi: document.getElementById('row-pi'),
+        subTaxDetail: document.getElementById('sub-tax-detail'),
+        rowTax: document.getElementById('row-tax'),
+        rowIns: document.getElementById('row-ins'),
+        subPmiDetail: document.getElementById('sub-pmi-detail'),
+        rowPmi: document.getElementById('row-pmi'),
+        rowHoa: document.getElementById('row-hoa'),
+        subMaintDetail: document.getElementById('sub-maint-detail'),
+        rowMaint: document.getElementById('row-maint'),
+        rowUtil: document.getElementById('row-util'),
+
+        displayCashToClose: document.getElementById('display-cash-to-close'),
+        ctcDp: document.getElementById('ctc-dp'),
+        ctcPctLabel: document.getElementById('ctc-pct-label'),
+        ctcClosing: document.getElementById('ctc-closing'),
+
+        dtiStatusBadge: document.getElementById('dti-status-badge'),
+        displayFrontDti: document.getElementById('display-front-dti'),
+        dtiMeterBar: document.getElementById('dti-meter-bar'),
+        dtiAdviceBox: document.getElementById('dti-advice-box'),
+
+        // Modals & Drawers
+        glossaryPanel: document.getElementById('glossary-panel'),
+        btnGlossaryToggle: document.getElementById('btn-glossary-toggle'),
+        btnGlossaryClose: document.getElementById('btn-glossary-close'),
+        btnReset: document.getElementById('btn-reset'),
+        btnCopySummary: document.getElementById('btn-copy-summary'),
+        btnOpenFeedback: document.getElementById('btn-open-feedback'),
+        btnCloseFeedback: document.getElementById('btn-close-feedback'),
+        feedbackModal: document.getElementById('feedback-modal'),
+        feedbackForm: document.getElementById('feedback-form'),
+        feedbackList: document.getElementById('feedback-list'),
+        feedbackBadge: document.getElementById('feedback-badge'),
+        fbCountLabel: document.getElementById('fb-count-label'),
+        btnExportFeedback: document.getElementById('btn-export-feedback'),
+        floatingTooltip: document.getElementById('floating-tooltip')
+      };
+
+      // ==========================================
+      // 3. FORMATTING & UTILITY HELPERS
+      // ==========================================
+      const fmtCurrency = (val) => {
+        const rounded = Math.round(isFinite(val) ? val : 0);
+        return '$' + rounded.toLocaleString('en-US');
+      };
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const bgClass = type === 'success'
+          ? 'bg-slate-900 text-white border-emerald-500'
+          : 'bg-amber-950 text-amber-100 border-amber-500';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${bgClass}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function copyTextSafe(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard! Ready to paste & share.');
+        } catch (err) {
+          showToast('Could not copy automatically. Please copy manually.', 'warn');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // ==========================================
+      // 4. CORE FINANCIAL CALCULATIONS
+      // ==========================================
+      function calculateAndRender() {
+        try {
+          const price = Math.max(0, Number(state.homePrice) || 0);
+
+          // Sync Down Payment % and $
+          let dpPct = state.downPaymentPct;
+          let dpUsd = state.downPaymentUsd;
+          if (state.downPaymentMode === 'pct') {
+            dpPct = Math.min(100, Math.max(0, dpPct));
+            dpUsd = (price * dpPct) / 100;
+            state.downPaymentUsd = dpUsd;
+          } else {
+            dpUsd = Math.min(price, Math.max(0, dpUsd));
+            dpPct = price > 0 ? (dpUsd / price) * 100 : 0;
+            state.downPaymentPct = dpPct;
+          }
+
+          const loanAmount = Math.max(0, price - dpUsd);
+          const annualRate = Math.max(0, Number(state.interestRate) || 0);
+          const monthlyRate = annualRate / 100 / 12;
+          const totalPayments = state.loanTerm * 12;
+
+          // 1) Principal & Interest (Standard Amortizing Formula)
+          let monthlyPI = 0;
+          if (loanAmount > 0) {
+            if (monthlyRate === 0) {
+              monthlyPI = loanAmount / totalPayments;
+            } else {
+              const factor = Math.pow(1 + monthlyRate, totalPayments);
+              monthlyPI = (loanAmount * (monthlyRate * factor)) / (factor - 1);
+            }
+          }
+
+          // 2) Property Taxes (with optional $50,000 Homestead Exemption)
+          const effectiveTaxRate = state.taxPreset === 'custom'
+            ? Math.max(0, Number(state.customTaxRate) || 0)
+            : parseFloat(state.taxPreset);
+
+          const homesteadDeduction = state.homestead ? 50000 : 0;
+          const taxableValue = Math.max(0, price - homesteadDeduction);
+          const monthlyTax = (taxableValue * (effectiveTaxRate / 100)) / 12;
+          const monthlyTaxWithoutHomestead = (price * (effectiveTaxRate / 100)) / 12;
+          const homesteadMonthlySavings = Math.max(0, monthlyTaxWithoutHomestead - monthlyTax);
+
+          // 3) Homeowners Insurance
+          const monthlyInsurance = Math.max(0, Number(state.annualInsurance) || 0) / 12;
+
+          // 4) PMI (~0.65% annually if down payment < 20%, drops to $0 at >= 20%)
+          const hasPMI = dpPct < 19.999 && loanAmount > 0;
+          const monthlyPMI = hasPMI ? (loanAmount * 0.0065) / 12 : 0;
+
+          // 5) HOA / Condo Fees
+          const monthlyHOA = Math.max(0, Number(state.monthlyHoa) || 0);
+
+          // 6) Maintenance & Repair Reserve (1% or 2% of home value / 12)
+          const monthlyMaintenance = state.maintenanceEnabled
+            ? (price * (state.maintenanceRate / 100)) / 12
+            : 0;
+
+          // 7) Utilities Delta
+          const monthlyUtilities = Math.max(0, Number(state.utilitiesDelta) || 0);
+
+          // Totals & Sticker vs Reality Gap
+          const hiddenCostsTotal = monthlyTax + monthlyInsurance + monthlyPMI + monthlyHOA + monthlyMaintenance + monthlyUtilities;
+          const trueMonthlyTotal = monthlyPI + hiddenCostsTotal;
+          const gapPercent = monthlyPI > 0 ? Math.round((hiddenCostsTotal / monthlyPI) * 100) : 0;
+
+          // Upfront Cash-to-Close
+          const closingCostsUsd = price * (state.closingCostPct / 100);
+          const totalCashToClose = dpUsd + closingCostsUsd;
+
+          // 28/36 DTI Check
+          const grossIncome = Math.max(1, Number(state.grossMonthlyIncome) || 1);
+          const frontEndDti = (trueMonthlyTotal / grossIncome) * 100;
+          const recommendedGrossIncome = trueMonthlyTotal / 0.28;
+
+          // Store latest metrics for summary copy
+          latestMetrics = {
+            price,
+            dpPct,
+            dpUsd,
+            loanAmount,
+            annualRate,
+            loanTerm: state.loanTerm,
+            monthlyPI,
+            monthlyTax,
+            monthlyInsurance,
+            monthlyPMI,
+            monthlyHOA,
+            monthlyMaintenance,
+            monthlyUtilities,
+            hiddenCostsTotal,
+            trueMonthlyTotal,
+            gapPercent,
+            totalCashToClose,
+            closingCostsUsd,
+            frontEndDti,
+            recommendedGrossIncome
+          };
+
+          // ==========================================
+          // 5. UPDATE UI ELEMENTS
+          // ==========================================
+          // Secondary Down Payment Display & PMI Badge
+          if (state.downPaymentMode === 'pct') {
+            els.dpSecondaryDisplay.textContent = fmtCurrency(dpUsd);
+          } else {
+            els.dpSecondaryDisplay.textContent = dpPct.toFixed(1) + '%';
+          }
+          els.loanAmountDisplay.textContent = fmtCurrency(loanAmount);
+
+          if (hasPMI) {
+            els.pmiStatusPill.textContent = `PMI Active (+${fmtCurrency(monthlyPMI)}/mo)`;
+            els.pmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          } else {
+            els.pmiStatusPill.textContent = 'No PMI ($0/mo — 20%+ Equity)';
+            els.pmiStatusPill.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          }
+
+          els.taxRateBadge.textContent = `${effectiveTaxRate.toFixed(2)}% / yr`;
+          els.insuranceMonthlySub.textContent = `${fmtCurrency(monthlyInsurance)} / mo`;
+          els.utilitiesDisplay.textContent = `+${fmtCurrency(monthlyUtilities)} / mo`;
+          els.closingPctBadge.textContent = `${state.closingCostPct.toFixed(1)}%`;
+
+          // Hero Comparison Cards
+          els.displayBasePi.textContent = fmtCurrency(monthlyPI);
+          els.heroLoanAmt.textContent = fmtCurrency(loanAmount);
+          els.displayTrueTotal.textContent = fmtCurrency(trueMonthlyTotal);
+          els.heroHiddenDollars.textContent = `+${fmtCurrency(hiddenCostsTotal)}/mo`;
+          els.hiddenGapBadge.innerHTML = `<span>⚠️ +${fmtCurrency(hiddenCostsTotal)}/mo (+${gapPercent}%) Hidden Gap</span>`;
+
+          // Stacked Comparison Bar
+          const safeTotal = Math.max(1, trueMonthlyTotal);
+          const taxInsSum = monthlyTax + monthlyInsurance;
+          const pmiHoaSum = monthlyPMI + monthlyHOA;
+          const maintUtilSum = monthlyMaintenance + monthlyUtilities;
+
+          const piPctBar = Math.round((monthlyPI / safeTotal) * 100);
+          const extraPctBar = Math.max(0, 100 - piPctBar);
+
+          els.barPiPct.textContent = `${piPctBar}%`;
+          els.barExtraPct.textContent = `${extraPctBar}%`;
+
+          els.segPi.style.width = `${(monthlyPI / safeTotal) * 100}%`;
+          els.segTaxIns.style.width = `${(taxInsSum / safeTotal) * 100}%`;
+          els.segPmiHoa.style.width = `${(pmiHoaSum / safeTotal) * 100}%`;
+          els.segMaintUtil.style.width = `${(maintUtilSum / safeTotal) * 100}%`;
+
+          els.legPi.textContent = fmtCurrency(monthlyPI);
+          els.legTaxIns.textContent = fmtCurrency(taxInsSum);
+          els.legPmiHoa.textContent = fmtCurrency(pmiHoaSum);
+          els.legMaintUtil.textContent = fmtCurrency(maintUtilSum);
+
+          // SVG Donut Chart (Circumference = 2 * PI * 46 ≈ 289.03)
+          const C = 289.0265;
+          const lenPi = (monthlyPI / safeTotal) * C;
+          const lenTaxIns = (taxInsSum / safeTotal) * C;
+          const lenPmiHoa = (pmiHoaSum / safeTotal) * C;
+          const lenMaintUtil = (maintUtilSum / safeTotal) * C;
+
+          els.donutPi.setAttribute('stroke-dasharray', `${lenPi} ${C}`);
+          els.donutPi.setAttribute('stroke-dashoffset', '0');
+
+          els.donutTaxIns.setAttribute('stroke-dasharray', `${lenTaxIns} ${C}`);
+          els.donutTaxIns.setAttribute('stroke-dashoffset', `${-lenPi}`);
+
+          els.donutPmiHoa.setAttribute('stroke-dasharray', `${lenPmiHoa} ${C}`);
+          els.donutPmiHoa.setAttribute('stroke-dashoffset', `${-(lenPi + lenTaxIns)}`);
+
+          els.donutMaintUtil.setAttribute('stroke-dasharray', `${lenMaintUtil} ${C}`);
+          els.donutMaintUtil.setAttribute('stroke-dashoffset', `${-(lenPi + lenTaxIns + lenPmiHoa)}`);
+
+          els.donutCenterTotal.textContent = fmtCurrency(trueMonthlyTotal);
+
+          if (state.homestead && homesteadMonthlySavings > 0.5) {
+            els.homesteadSavingsNote.textContent = `Homestead Exemption saves ${fmtCurrency(homesteadMonthlySavings)}/mo`;
+            els.homesteadSavingsNote.classList.remove('hidden');
+          } else {
+            els.homesteadSavingsNote.classList.add('hidden');
+          }
+
+          // Itemized Breakdown Rows
+          els.subPiDetail.textContent = `${state.loanTerm}-yr fixed @ ${annualRate.toFixed(2)}%`;
+          els.rowPi.textContent = fmtCurrency(monthlyPI);
+
+          els.subTaxDetail.textContent = state.homestead
+            ? `${effectiveTaxRate.toFixed(2)}% rate (with $50k Homestead)`
+            : `${effectiveTaxRate.toFixed(2)}% effective rate`;
+          els.rowTax.textContent = fmtCurrency(monthlyTax);
+
+          els.rowIns.textContent = fmtCurrency(monthlyInsurance);
+
+          els.subPmiDetail.textContent = hasPMI
+            ? '0.65%/yr until 20% equity'
+            : 'Waived (20%+ down payment)';
+          els.subPmiDetail.className = hasPMI
+            ? 'text-xs text-amber-600 font-medium'
+            : 'text-xs text-emerald-600 font-medium';
+          els.rowPmi.textContent = fmtCurrency(monthlyPMI);
+
+          els.rowHoa.textContent = fmtCurrency(monthlyHOA);
+
+          els.subMaintDetail.textContent = state.maintenanceEnabled
+            ? `${state.maintenanceRate}.0% annual rule of thumb`
+            : 'Reserve toggled off ($0 budgeted)';
+          els.rowMaint.textContent = fmtCurrency(monthlyMaintenance);
+
+          els.rowUtil.textContent = fmtCurrency(monthlyUtilities);
+
+          // Cash-to-Close
+          els.displayCashToClose.textContent = fmtCurrency(totalCashToClose);
+          els.ctcDp.textContent = fmtCurrency(dpUsd);
+          els.ctcPctLabel.textContent = `${state.closingCostPct.toFixed(1)}%`;
+          els.ctcClosing.textContent = fmtCurrency(closingCostsUsd);
+
+          // 28/36 Readiness Check
+          els.displayFrontDti.textContent = `${frontEndDti.toFixed(1)}%`;
+          const meterWidth = Math.min(100, (frontEndDti / 50) * 100);
+          els.dtiMeterBar.style.width = `${meterWidth}%`;
+
+          if (frontEndDti <= 28) {
+            els.dtiStatusBadge.textContent = 'Comfortable (≤28%)';
+            els.dtiStatusBadge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+            els.dtiMeterBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-300';
+            els.dtiAdviceBox.className = 'mt-2 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed';
+            els.dtiAdviceBox.innerHTML = `Your true all-in cost fits safely within the <strong>28% housing rule</strong>. Minimum recommended gross income: <strong>${fmtCurrency(recommendedGrossIncome)}/mo</strong>.`;
+          } else if (frontEndDti <= 36) {
+            els.dtiStatusBadge.textContent = 'Stretched (28%–36%)';
+            els.dtiStatusBadge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+            els.dtiMeterBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+            els.dtiAdviceBox.className = 'mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed';
+            els.dtiAdviceBox.innerHTML = `Manageable if you have low non-housing debt (car/student loans), but leaves thinner savings margin. Ideal income for 28% rule: <strong>${fmtCurrency(recommendedGrossIncome)}/mo</strong>.`;
+          } else {
+            els.dtiStatusBadge.textContent = 'House-Poor (>36%)';
+            els.dtiStatusBadge.className = 'text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+            els.dtiMeterBar.className = 'h-full bg-rose-500 rounded-full transition-all duration-300';
+            els.dtiAdviceBox.className = 'mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 leading-relaxed';
+            els.dtiAdviceBox.innerHTML = `Warning: True ownership costs exceed <strong>36% of gross income</strong>. Consider a larger down payment, lower price point, or target <strong>${fmtCurrency(recommendedGrossIncome)}/mo</strong> income.`;
+          }
+        } catch (err) {
+          console.error('Calculation error:', err);
+        }
+      }
+
+      // ==========================================
+      // 6. EVENT LISTENERS
+      // ==========================================
+      // Home Price Sync
+      els.homePriceInput.addEventListener('input', (e) => {
+        state.homePrice = Math.max(0, Number(e.target.value) || 0);
+        els.homePriceSlider.value = Math.min(1500000, Math.max(100000, state.homePrice));
+        if (state.downPaymentMode === 'usd') {
+          els.dpSlider.max = state.homePrice;
+        }
+        calculateAndRender();
+      });
+
+      els.homePriceSlider.addEventListener('input', (e) => {
+        state.homePrice = Number(e.target.value);
+        els.homePriceInput.value = state.homePrice;
+        if (state.downPaymentMode === 'usd') {
+          els.dpSlider.max = state.homePrice;
+        }
+        calculateAndRender();
+      });
+
+      // Down Payment Mode Toggle (% vs $)
+      function setDownPaymentMode(mode) {
+        state.downPaymentMode = mode;
+        if (mode === 'pct') {
+          els.dpModePct.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+          els.dpModeUsd.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+          els.dpPrefix.classList.add('hidden');
+          els.dpSuffix.classList.remove('hidden');
+          els.dpInput.classList.remove('pl-7');
+          els.dpInput.classList.add('px-3');
+          els.dpInput.step = '0.5';
+          els.dpInput.max = '100';
+          els.dpInput.value = Number(state.downPaymentPct.toFixed(1));
+          els.dpSlider.min = '0';
+          els.dpSlider.max = '50';
+          els.dpSlider.step = '1';
+          els.dpSlider.value = Math.min(50, Math.round(state.downPaymentPct));
+        } else {
+          els.dpModeUsd.className = 'px-2.5 py-1 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+          els.dpModePct.className = 'px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+          els.dpPrefix.classList.remove('hidden');
+          els.dpSuffix.classList.add('hidden');
+          els.dpInput.classList.remove('px-3');
+          els.dpInput.classList.add('pl-7');
+          els.dpInput.step = '1000';
+          els.dpInput.max = String(state.homePrice);
+          els.dpInput.value = Math.round(state.downPaymentUsd);
+          els.dpSlider.min = '0';
+          els.dpSlider.max = String(Math.round(state.homePrice * 0.5));
+          els.dpSlider.step = '1000';
+          els.dpSlider.value = Math.min(Math.round(state.homePrice * 0.5), Math.round(state.downPaymentUsd));
+        }
+        calculateAndRender();
+      }
+
+      els.dpModePct.addEventListener('click', () => setDownPaymentMode('pct'));
+      els.dpModeUsd.addEventListener('click', () => setDownPaymentMode('usd'));
+
+      els.dpInput.addEventListener('input', (e) => {
+        const val = Math.max(0, Number(e.target.value) || 0);
+        if (state.downPaymentMode === 'pct') {
+          state.downPaymentPct = Math.min(100, val);
+          els.dpSlider.value = Math.min(50, state.downPaymentPct);
+        } else {
+          state.downPaymentUsd = Math.min(state.homePrice, val);
+          els.dpSlider.value = Math.min(state.homePrice * 0.5, state.downPaymentUsd);
+        }
+        calculateAndRender();
+      });
+
+      els.dpSlider.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        if (state.downPaymentMode === 'pct') {
+          state.downPaymentPct = val;
+          els.dpInput.value = val;
+        } else {
+          state.downPaymentUsd = val;
+          els.dpInput.value = val;
+        }
+        calculateAndRender();
+      });
+
+      // Interest Rate & Term
+      els.interestRateInput.addEventListener('input', (e) => {
+        state.interestRate = Math.max(0, Number(e.target.value) || 0);
+        calculateAndRender();
+      });
+
+      els.termBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.loanTerm = Number(btn.dataset.term);
+          els.termBtns.forEach((b) => {
+            if (Number(b.dataset.term) === state.loanTerm) {
+              b.className = 'term-btn py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+            } else {
+              b.className = 'term-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+            }
+          });
+          calculateAndRender();
+        });
+      });
+
+      // Property Tax Preset & Homestead
+      els.taxPresetSelect.addEventListener('change', (e) => {
+        state.taxPreset = e.target.value;
+        if (state.taxPreset === 'custom') {
+          els.customTaxWrapper.classList.remove('hidden');
+        } else {
+          els.customTaxWrapper.classList.add('hidden');
+        }
+        // Automatically suggest Homestead if Florida selected
+        if (state.taxPreset === '0.85' && !state.homestead) {
+          state.homestead = true;
+          els.homesteadToggle.checked = true;
+          showToast('Florida preset selected — Homestead Exemption toggled ON!');
+        }
+        calculateAndRender();
+      });
+
+      els.customTaxInput.addEventListener('input', (e) => {
+        state.customTaxRate = Math.max(0, Number(e.target.value) || 0);
+        calculateAndRender();
+      });
+
+      els.homesteadToggle.addEventListener('change', (e) => {
+        state.homestead = e.target.checked;
+        calculateAndRender();
+      });
+
+      // Insurance, HOA, Maintenance, Utilities
+      els.insuranceInput.addEventListener('input', (e) => {
+        state.annualInsurance = Math.max(0, Number(e.target.value) || 0);
+        calculateAndRender();
+      });
+
+      els.hoaInput.addEventListener('input', (e) => {
+        state.monthlyHoa = Math.max(0, Number(e.target.value) || 0);
+        calculateAndRender();
+      });
+
+      els.maintToggle.addEventListener('change', (e) => {
+        state.maintenanceEnabled = e.target.checked;
+        els.maintControls.style.opacity = state.maintenanceEnabled ? '1' : '0.45';
+        els.maintControls.style.pointerEvents = state.maintenanceEnabled ? 'auto' : 'none';
+        calculateAndRender();
+      });
+
+      els.maintBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.maintenanceRate = Number(btn.dataset.maint);
+          els.maintBtns.forEach((b) => {
+            if (Number(b.dataset.maint) === state.maintenanceRate) {
+              b.className = 'maint-btn py-1.5 px-2 text-xs font-bold rounded-lg bg-white text-amber-900 border border-amber-300 shadow-sm transition';
+            } else {
+              b.className = 'maint-btn py-1.5 px-2 text-xs font-semibold rounded-lg bg-amber-100/60 text-amber-800 border border-transparent hover:bg-white transition';
+            }
+          });
+          calculateAndRender();
+        });
+      });
+
+      els.utilitiesSlider.addEventListener('input', (e) => {
+        state.utilitiesDelta = Number(e.target.value);
+        calculateAndRender();
+      });
+
+      // Closing Costs & Gross Income
+      els.closingSlider.addEventListener('input', (e) => {
+        state.closingCostPct = Number(e.target.value);
+        calculateAndRender();
+      });
+
+      els.grossIncomeInput.addEventListener('input', (e) => {
+        state.grossMonthlyIncome = Math.max(0, Number(e.target.value) || 0);
+        calculateAndRender();
+      });
+
+      // Glossary Toggle
+      els.btnGlossaryToggle.addEventListener('click', () => {
+        els.glossaryPanel.classList.toggle('hidden');
+      });
+      els.btnGlossaryClose.addEventListener('click', () => {
+        els.glossaryPanel.classList.add('hidden');
+      });
+
+      // Reset Defaults
+      els.btnReset.addEventListener('click', () => {
+        state = { ...DEFAULT_STATE };
+        els.homePriceInput.value = state.homePrice;
+        els.homePriceSlider.value = state.homePrice;
+        setDownPaymentMode('pct');
+        els.dpInput.value = state.downPaymentPct;
+        els.dpSlider.value = state.downPaymentPct;
+        els.interestRateInput.value = state.interestRate;
+        els.taxPresetSelect.value = state.taxPreset;
+        els.customTaxWrapper.classList.add('hidden');
+        els.homesteadToggle.checked = state.homestead;
+        els.insuranceInput.value = state.annualInsurance;
+        els.hoaInput.value = state.monthlyHoa;
+        els.maintToggle.checked = state.maintenanceEnabled;
+        els.maintControls.style.opacity = '1';
+        els.maintControls.style.pointerEvents = 'auto';
+        els.utilitiesSlider.value = state.utilitiesDelta;
+        els.closingSlider.value = state.closingCostPct;
+        els.grossIncomeInput.value = state.grossMonthlyIncome;
+        els.termBtns.forEach((b) => {
+          b.className = Number(b.dataset.term) === 30
+            ? 'term-btn py-1.5 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition'
+            : 'term-btn py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        });
+        els.maintBtns.forEach((b) => {
+          b.className = Number(b.dataset.maint) === 1
+            ? 'maint-btn py-1.5 px-2 text-xs font-bold rounded-lg bg-white text-amber-900 border border-amber-300 shadow-sm transition'
+            : 'maint-btn py-1.5 px-2 text-xs font-semibold rounded-lg bg-amber-100/60 text-amber-800 border border-transparent hover:bg-white transition';
+        });
+        calculateAndRender();
+        showToast('Calculator reset to default scenario.');
+      });
+
+      // Copy Scenario Summary
+      els.btnCopySummary.addEventListener('click', () => {
+        const m = latestMetrics;
+        const summary = [
+          `🔑 TrueKey — True Monthly Homeownership Summary`,
+          `--------------------------------------------------`,
+          `Home Price: ${fmtCurrency(m.price)} (${m.dpPct.toFixed(1)}% Down / ${fmtCurrency(m.dpUsd)})`,
+          `Loan: ${fmtCurrency(m.loanAmount)} (${m.loanTerm}-yr fixed @ ${m.annualRate.toFixed(2)}%)`,
+          ``,
+          `📊 STICKER PRICE VS. REALITY`,
+          `• Base Mortgage (P&I): ${fmtCurrency(m.monthlyPI)}/mo`,
+          `• True All-In Monthly Cost: ${fmtCurrency(m.trueMonthlyTotal)}/mo`,
+          `• Hidden Cost Gap: +${fmtCurrency(m.hiddenCostsTotal)}/mo (+${m.gapPercent}% above base loan)`,
+          ``,
+          `🧾 MONTHLY BREAKDOWN`,
+          `• Principal & Interest: ${fmtCurrency(m.monthlyPI)}`,
+          `• Property Taxes: ${fmtCurrency(m.monthlyTax)}${state.homestead ? ' (Homestead Applied)' : ''}`,
+          `• Homeowners Insurance: ${fmtCurrency(m.monthlyInsurance)}`,
+          `• PMI: ${fmtCurrency(m.monthlyPMI)}`,
+          `• HOA Fees: ${fmtCurrency(m.monthlyHOA)}`,
+          `• Maintenance Reserve (${state.maintenanceEnabled ? state.maintenanceRate + '%' : 'Off'}): ${fmtCurrency(m.monthlyMaintenance)}`,
+          `• Utilities Delta: ${fmtCurrency(m.monthlyUtilities)}`,
+          ``,
+          `💰 UPFRONT & READINESS`,
+          `• Total Cash-to-Close: ${fmtCurrency(m.totalCashToClose)} (incl. ${fmtCurrency(m.closingCostsUsd)} closing costs)`,
+          `• Housing-to-Income Ratio: ${m.frontEndDti.toFixed(1)}% (Rec. Gross Income: ${fmtCurrency(m.recommendedGrossIncome)}/mo)`
+        ].join('\n');
+
+        copyTextSafe(summary);
+      });
+
+      // ==========================================
+      // 7. TOOLTIPS (Click & Hover for Mobile + Desktop)
+      // ==========================================
+      document.querySelectorAll('.tooltip-trigger').forEach((trigger) => {
+        const showTip = (e) => {
+          e.stopPropagation();
+          const text = trigger.dataset.tip;
+          if (!text) return;
+          els.floatingTooltip.textContent = text;
+          els.floatingTooltip.classList.remove('hidden');
+
+          const rect = trigger.getBoundingClientRect();
+          const tipRect = els.floatingTooltip.getBoundingClientRect();
+          let left = rect.left + rect.width / 2 - tipRect.width / 2;
+          left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+          let top = rect.bottom + 8;
+          if (top + tipRect.height > window.innerHeight - 12) {
+            top = rect.top - tipRect.height - 8;
+          }
+          els.floatingTooltip.style.left = `${left}px`;
+          els.floatingTooltip.style.top = `${top}px`;
+        };
+
+        trigger.addEventListener('mouseenter', showTip);
+        trigger.addEventListener('click', showTip);
+        trigger.addEventListener('mouseleave', () => {
+          els.floatingTooltip.classList.add('hidden');
+        });
+      });
+
+      document.addEventListener('click', () => {
+        els.floatingTooltip.classList.add('hidden');
+      });
+
+      // ==========================================
+      // 8. TESTER FEEDBACK MODAL & LOCAL STORAGE
+      // ==========================================
+      const STORAGE_KEY = 'truekey_tester_feedback_v1';
+
+      function loadFeedback() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function renderFeedbackList() {
+        const items = loadFeedback();
+        els.feedbackBadge.textContent = items.length;
+        els.fbCountLabel.textContent = items.length;
+
+        if (items.length === 0) {
+          els.feedbackList.innerHTML = `<p class="text-xs text-slate-400 italic">No tester feedback saved yet. Share your link and log responses here!</p>`;
+          return;
+        }
+
+        els.feedbackList.innerHTML = items.map((item) => `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+            <div class="flex items-center justify-between">
+              <strong class="text-slate-900">${escapeHtml(item.name)}</strong>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${escapeHtml(item.clarity)}</span>
+            </div>
+            <p class="text-slate-700"><strong>Takeaway:</strong> "${escapeHtml(item.reaction)}"</p>
+            <p class="text-slate-600"><strong>Idea:</strong> ${escapeHtml(item.improvement)}</p>
+          </div>
+        `).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      els.btnOpenFeedback.addEventListener('click', () => {
+        renderFeedbackList();
+        els.feedbackModal.classList.remove('hidden');
+      });
+
+      els.btnCloseFeedback.addEventListener('click', () => {
+        els.feedbackModal.classList.add('hidden');
+      });
+
+      els.feedbackModal.addEventListener('click', (e) => {
+        if (e.target === els.feedbackModal) {
+          els.feedbackModal.classList.add('hidden');
+        }
+      });
+
+      els.feedbackForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('fb-name').value.trim();
+        const clarity = document.getElementById('fb-clarity').value;
+        const reaction = document.getElementById('fb-reaction').value.trim();
+        const improvement = document.getElementById('fb-improvement').value.trim();
+
+        if (!name || !reaction || !improvement) return;
+
+        const items = loadFeedback();
+        items.unshift({
+          name,
+          clarity,
+          reaction,
+          improvement,
+          timestamp: new Date().toLocaleDateString()
+        });
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        } catch (err) {
+          console.warn('LocalStorage unavailable');
+        }
+
+        els.feedbackForm.reset();
+        renderFeedbackList();
+        showToast('Thank you! Tester feedback logged.');
+      });
+
+      els.btnExportFeedback.addEventListener('click', () => {
+        const items = loadFeedback();
+        if (items.length === 0) {
+          showToast('No feedback entries to copy yet.', 'warn');
+          return;
+        }
+        const formatted = [
+          `TrueKey User Testing Summary (${items.length} Testers)`,
+          `==================================================`,
+          ...items.map((it, idx) =>
+            `${idx + 1}. ${it.name} [${it.clarity}]\n   - Quote: "${it.reaction}"\n   - Suggested Improvement: ${it.improvement}`
+          )
+        ].join('\n\n');
+        copyTextSafe(formatted);
+      });
+
+      // Initialize on load
+      renderFeedbackList();
+      calculateAndRender();
+    })();
+  </script>
+</body>
+</html>
